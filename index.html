@@ -45,6 +45,7 @@ footer .dmr{height:48px;width:auto;transform:rotate(-12deg)}
 :root{
   /* categórica validada (dataviz, modo escuro, fundo #2b1025) — ordem fixa, segue o projeto */
   --s1:#d55181;--s2:#3987e5;--s3:#c98500;--s4:#199e70;--s5:#9085e9;--s6:#d95926;
+  --s7:#2fb5c4;--s8:#8fb43a;--s9:#c255c9;--s10:#d9c45a;--s11:#a3714f;--s12:#7fd1a8;
   --grid:#4a204066;--axis:#d9bfd0;--pos:#7ee2b8;
 }
 main{max-width:1280px}
@@ -231,7 +232,7 @@ dialog .in{padding:20px;overflow:auto;max-height:85vh}
 <script>
 "use strict";
 const API='https://api.cfwidget.com';
-const CORES=['--s1','--s2','--s3','--s4','--s5','--s6'].map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const CORES=Array.from({length:12},(_,i)=>'--s'+(i+1)).map(v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim());
 const EN=()=>document.documentElement.lang==='en';
 const L=(pt,en)=>EN()?en:pt;
 const LOC=()=>EN()?'en-GB':'pt-PT';
@@ -259,9 +260,11 @@ if(ls.get('cf-migracao',0)<1){
 }
 
 const OUTROS='#8a7080';
-function corDe(id){id=String(id);if(!(id in slots)){const usados=new Set(Object.values(slots));let i=0;while(usados.has(i))i++;slots[id]=i<CORES.length?i:-1;ls.set('cf-slots',slots)}
-  return slots[id]>=0?CORES[slots[id]]:OUTROS}
-const temCor=id=>slots[String(id)]>=0;
+// cada mod tem a sua cor; depois das 12 da paleta, gera mais pelo ângulo dourado
+const corIdx=i=>i<CORES.length?CORES[i]:`hsl(${Math.round((i*137.508)%360)} 60% 58%)`;
+function corDe(id){id=String(id);if(!(slots[id]>=0)){const usados=new Set(Object.values(slots));let i=0;while(usados.has(i))i++;slots[id]=i;ls.set('cf-slots',slots)}
+  return corIdx(slots[id])}
+const temCor=()=>true;   // já não há "Outros": todos os mods têm cor
 function libertaCor(id){delete slots[String(id)];ls.set('cf-slots',slots)}
 
 // link/ID/nome → caminho no CFWidget
@@ -319,6 +322,7 @@ async function atualizar_(){
     for(const r of (await Promise.all(pedidos)).flat())if(r&&(!vistos.has(r.id)||r.origem))vistos.set(r.id,r);   // o link ganha ao autor (pode ser removido)
     const ps=[...vistos.values()];
     if(!ps.length)throw new Error(L('nenhum mod carregou','no mod loaded'));
+    const ativos=new Set(ps.map(p=>String(p.id)));for(const k in slots)if(!ativos.has(k)||!(slots[k]>=0))delete slots[k];
     ps.sort((x,y)=>Number(x.id)-Number(y.id)).forEach(p=>corDe(p.id));
     projetos=ps;ls.set('cf-cache',ps);
     guardarRegisto(ps);
